@@ -15,12 +15,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -31,22 +31,24 @@ jobs:
 
       - name: Run Toolshop UI tests
         env:
-          TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_EMAIL }}
-          TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_PASSWORD }}
-        run: npx playwright test --project=toolshop-ui --workers=2
+          TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+          TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+        run: npx playwright test --project=ts-ui --workers=1
 
       - name: Upload HTML Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-html-report
           path: playwright-report/
           retention-days: 14
+          if-no-files-found: warn
 
       - name: Upload Test Results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-test-results
           path: test-results/
           retention-days: 14
+          if-no-files-found: warn
