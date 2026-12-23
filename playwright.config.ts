@@ -1,116 +1,64 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+const SAUCEDEMO = 'https://www.saucedemo.com';
+const TOOLSHOP_UI = 'https://practicesoftwaretesting.com';
+const TOOLSHOP_API = 'https://api.practicesoftwaretesting.com';
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
   testDir: './',
-  /* Run tests in files in parallel */
-  fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-
   outputDir: 'test-results',
-  
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+
   reporter: [
     ['list'],
-    ['html', {
-      outputFolder: 'playwright-report',
-      open: 'never',
-    }],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
-  
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+
   use: {
-    baseURL: 'https://practicesoftwaretesting.com',
     testIdAttribute: 'data-test',
     navigationTimeout: 45_000,
     actionTimeout: 15_000,
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
 
-  /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'sdchromium',
+    // SauceDemo (giao diện, đa trình duyệt)
+    ...(
+      [
+        ['sdchromium', 'Desktop Chrome'],
+        ['sdfirefox', 'Desktop Firefox'],
+        ['sdwebkit', 'Desktop Safari'],
+      ] as const
+    ).map(([name, device]) => ({
+      name,
       testMatch: '**/saucedemo/tests/*.spec.ts',
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: 'https://www.saucedemo.com'
-      },
-    },
+      use: { ...devices[device], baseURL: SAUCEDEMO },
+    })),
 
-    {
-      name: 'sdfirefox',
-      testMatch: '**/saucedemo/tests/*.spec.ts',
-      use: { 
-        ...devices['Desktop Firefox'],
-        baseURL: 'https://www.saucedemo.com'
-      },
-    },
-
-    {
-      name: 'sdwebkit',
-      testMatch: '**/saucedemo/tests/*.spec.ts',
-      use: { 
-        ...devices['Desktop Safari'],
-        baseURL: 'https://www.saucedemo.com'
-      },
-    },
-
+    // Toolshop API
     {
       name: 'ts-api',
       testMatch: '**/toolshop/api/tests/*.spec.ts',
       fullyParallel: false,
       workers: 1,
       retries: 1,
-      use: { baseURL: 'https://api.practicesoftwaretesting.com'},
+      use: { baseURL: TOOLSHOP_API },
     },
 
+    // Toolshop UI
     {
       name: 'ts-ui',
       testMatch: '**/toolshop/ui/tests/*.spec.ts',
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: 'https://practicesoftwaretesting.com',
-      },
+      retries: process.env.CI ? 2 : 1,
+      use: { ...devices['Desktop Chrome'], baseURL: TOOLSHOP_UI },
     },
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
   ],
-
 });
