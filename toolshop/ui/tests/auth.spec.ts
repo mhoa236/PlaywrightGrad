@@ -8,7 +8,9 @@ test.describe('Authentication', () => {
     await login.goto();
     await login.login(CUSTOMER.email, CUSTOMER.password);
     await expect(page).toHaveURL(/\/account/);
-    await expect(page.getByTestId('page-title')).toHaveText('My account');
+    await expect(
+      page.getByRole('heading', { name: 'My account', exact: true })
+    ).toBeVisible();
   });
 
   test('UI-AUTH-02: đăng nhập sai mật khẩu', async ({ page }) => {
@@ -41,8 +43,20 @@ test.describe('Authentication', () => {
     const login = new LoginPage(page);
     await login.goto();
     await login.login(CUSTOMER.email, CUSTOMER.password);
-    await page.getByTestId('nav-menu').click();
-    await page.getByTestId('nav-sign-out').click();
+    const navbarToggler = page.locator('.navbar-toggler');
+    const navMenu = page.getByTestId('nav-menu');
+    const signOut = page.getByTestId('nav-sign-out');
+    // Mở navbar nếu đang ở giao diện responsive
+    if (await navbarToggler.isVisible()) {
+      await navbarToggler.click();
+    }
+    // Mở dropdown tài khoản
+    await expect(navMenu).toBeVisible();
+    await navMenu.click();
+    // Đăng xuất
+    await expect(signOut).toBeVisible();
+    await signOut.click();
+    // Xác nhận đăng xuất thành công
     await expect(page.getByTestId('nav-sign-in')).toBeVisible();
   });
 });

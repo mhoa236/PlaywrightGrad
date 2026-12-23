@@ -1,4 +1,4 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 
 export class HomePage {
   readonly productNames: Locator;
@@ -12,9 +12,20 @@ export class HomePage {
   }
 
   async goto() {
-    await this.page.goto('/');
-    await this.cards.first().waitFor();
+  this.page.on('requestfailed', r =>
+    console.log('REQUEST FAILED:', r.url(), r.failure()?.errorText));
+  this.page.on('response', r => {
+  if (r.status() >= 400 && !r.url().endsWith('/users/me')) {
+    console.log('HTTP', r.status(), r.url());
   }
+});
+  this.page.on('pageerror', e => console.log('PAGE ERROR:', e.message));
+
+  await expect(async () => {
+    await this.page.goto('/');
+    await expect(this.cards.first()).toBeVisible({ timeout: 8_000 });
+  }).toPass({ timeout: 45_000 });
+}
 
   async search(keyword: string) {
     await this.page.getByTestId('search-query').fill(keyword);

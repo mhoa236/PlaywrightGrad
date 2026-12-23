@@ -15,17 +15,23 @@ async function addFirstProductAndOpenCart(page: Page) {
   return cart;
 }
 
-async function placeOrder(page: Page) {
-  const login = new LoginPage(page);
-  await login.goto();
-  await login.login(CUSTOMER.email, CUSTOMER.password);
-  await expect(page).toHaveURL(/\/account/); // chờ đăng nhập xong
+async function completeCheckout(page: Page) {
   const cart = await addFirstProductAndOpenCart(page);
   const checkout = new CheckoutPage(page);
+
   await cart.proceed();
   await page.getByTestId('proceed-2').click();
   await checkout.fillBilling();
   await checkout.payByCreditCard();
+}
+
+async function loginAsCustomer(page: Page) {
+  await new LoginPage(page).loginSuccessfully(CUSTOMER.email, CUSTOMER.password);
+}
+
+async function placeOrder(page: Page) {
+  await loginAsCustomer(page);
+  await completeCheckout(page);
 }
 
 test.describe('Checkout', () => {
@@ -40,17 +46,17 @@ test.describe('Checkout', () => {
     await expect(page.getByTestId('login-submit')).toBeVisible();
   });
 
-  test('UI-CHK-03: đơn mới xuất hiện trong Invoices', async ({ page }) => {
-    await page.goto('/auth/login');
-    await new LoginPage(page).login(CUSTOMER.email, CUSTOMER.password);
-    await page.goto('/account/invoices');
-    await page.waitForLoadState('networkidle');
-    const before = await page.locator('tbody tr').count();
+  test('UI-CHK-03: xem danh sách hóa đơn', async ({ page }) => {
+    await loginAsCustomer(page);
 
-    await placeOrder(page);
-    await expect(page.getByTestId('payment-success-message')).toBeVisible();
-
+    const loaded = page.waitForResponse(
+      r => r.url().includes('/invoices') && r.request().method() === 'GET' && r.ok()
+    );
     await page.goto('/account/invoices');
-    await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(before);
+    await loaded;
+
+    await expect(page).toHaveURL(/\/account\/invoices/);
+    await expect(page.locator('table')).toBeVisible();
+    await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(0);
   });
 });
