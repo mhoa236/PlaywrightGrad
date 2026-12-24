@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
 
+    env:
+      TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+      TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -29,10 +33,11 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      - name: Run Toolshop API tests
+        run: npx playwright test --project=ts-api --workers=1
+
       - name: Run Toolshop UI tests
-        env:
-          TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
-          TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+        if: ${{ !cancelled() }}
         run: npx playwright test --project=ts-ui --workers=1
 
       - name: Upload HTML Report
