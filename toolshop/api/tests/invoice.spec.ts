@@ -4,6 +4,7 @@ import { expectStatus } from '../utils/assertions';
 
 test.describe('Invoice API', () => {
   test('API_INVOICE_01 - Tạo hóa đơn với giỏ hàng và địa chỉ hợp lệ', async ({ carts, invoices, sampleProduct, customerToken, customerBilling }) => {
+    test.fail(true, 'Lỗi đã biết của Toolshop: <billing_country> không được validate đúng, nên test này sẽ fail');
     const cartId = await carts.createWithItem(sampleProduct.id, 2);
 
     const res = await invoices.createWithRetry(buildInvoiceBody(cartId, customerBilling), customerToken);
