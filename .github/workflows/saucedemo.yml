@@ -1,0 +1,52 @@
+name: SauceDemo UI Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  saucedemo:
+    name: SauceDemo (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [sdchromium, sdfirefox, sdwebkit]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install browsers
+        run: npx playwright install --with-deps
+
+      - name: Run SauceDemo tests
+        run: npx playwright test --project=${{ matrix.project }}
+        env:
+          CI: true
+          PLAYWRIGHT_HTML_REPORT: playwright-report/saucedemo-${{ matrix.project }}
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-saucedemo-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-saucedemo-${{ matrix.project }}
+          path: test-results/
+          retention-days: 14

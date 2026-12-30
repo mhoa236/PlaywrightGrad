@@ -1,4 +1,3 @@
-
 name: Playwright Automated Tests
 
 on:
@@ -8,14 +7,56 @@ on:
     branches: [main]
   workflow_dispatch:
 
-jobs:
-  playwright-tests:
-    timeout-minutes: 30
-    runs-on: ubuntu-latest
+env:
+  TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
+  TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
 
-    env:
-      TOOLSHOP_EMAIL: ${{ secrets.TOOLSHOP_ADMIN_EMAIL }}
-      TOOLSHOP_PASSWORD: ${{ secrets.TOOLSHOP_ADMIN_PASSWORD }}
+jobs:
+  toolshop-api:
+    name: Toolshop API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Toolshop API tests
+        run: npx playwright test --project=ts-api --workers=1
+
+      - name: Upload HTML Report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: report-toolshop-api
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: results-toolshop-api
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: warn
+
+  toolshop-ui:
+    name: Toolshop UI
+    needs: toolshop-api
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -33,18 +74,14 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Run Toolshop API tests
-        run: npx playwright test --project=ts-api --workers=1
-
       - name: Run Toolshop UI tests
-        if: ${{ !cancelled() }}
         run: npx playwright test --project=ts-ui --workers=1
 
       - name: Upload HTML Report
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-html-report
+          name: report-toolshop-ui
           path: playwright-report/
           retention-days: 14
           if-no-files-found: warn
@@ -53,7 +90,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-test-results
+          name: results-toolshop-ui
           path: test-results/
           retention-days: 14
           if-no-files-found: warn
