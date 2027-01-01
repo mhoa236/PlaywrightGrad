@@ -74,6 +74,20 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+
+        
+      - name: Check Toolshop login from runner
+        run: |
+          RES=$(curl -s -X POST https://api.practicesoftwaretesting.com/users/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"customer@practicesoftwaretesting.com","password":"welcome01"}')
+          echo "$RES" | head -c 200; echo
+          TOKEN=$(echo "$RES" | jq -r .access_token)
+          curl -s -o /dev/null -w "GET /users/me: %{http_code} (%{time_total}s)\n" \
+            -H "Authorization: Bearer $TOKEN" https://api.practicesoftwaretesting.com/users/me
+
+
+
       - name: Run Toolshop UI tests
         run: npx playwright test --project=ts-ui --workers=1
 

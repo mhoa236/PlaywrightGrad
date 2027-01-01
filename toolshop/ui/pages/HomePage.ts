@@ -14,11 +14,7 @@ export class HomePage {
   async goto() {
   this.page.on('requestfailed', r =>
     console.log('REQUEST FAILED:', r.url(), r.failure()?.errorText));
-  this.page.on('response', r => {
-  if (r.status() >= 400 && !r.url().endsWith('/users/me')) {
-    console.log('HTTP', r.status(), r.url());
-  }
-});
+  
   this.page.on('pageerror', e => console.log('PAGE ERROR:', e.message));
 
   await expect(async () => {
