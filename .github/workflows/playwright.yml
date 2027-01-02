@@ -56,7 +56,9 @@ jobs:
     needs: toolshop-api
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      TOOLSHOP_UI_URL: http://localhost:4200
 
     steps:
       - name: Checkout repository
@@ -74,22 +76,33 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-
-        
-      - name: Check Toolshop login from runner
+      - name: Start Toolshop (self-hosted)
         run: |
-          RES=$(curl -s -X POST https://api.practicesoftwaretesting.com/users/login \
-            -H 'Content-Type: application/json' \
-            -d '{"email":"customer@practicesoftwaretesting.com","password":"welcome01"}')
-          echo "$RES" | head -c 200; echo
-          TOKEN=$(echo "$RES" | jq -r .access_token)
-          curl -s -o /dev/null -w "GET /users/me: %{http_code} (%{time_total}s)\n" \
-            -H "Authorization: Bearer $TOKEN" https://api.practicesoftwaretesting.com/users/me
+          git clone --depth 1 https://github.com/testsmith-io/practice-software-testing.git "$RUNNER_TEMP/toolshop-app"
+          cd "$RUNNER_TEMP/toolshop-app"
+          sed -i 's/^SPRINT=.*/SPRINT=sprint5/' .env
+          docker compose up -d
+          docker compose run --rm -T composer || docker compose exec -T laravel-api composer install
+          for i in 1 2 3 4 5 6; do
+            docker compose exec -T laravel-api php artisan migrate:fresh --seed && break
+            echo "Database chưa sẵn sàng, thử lại sau 15 giây ($i/6)"
+            sleep 15
+          done
 
-
+      - name: Wait for Toolshop
+        run: |
+          curl --retry 40 --retry-delay 5 --retry-connrefused -fsS http://localhost:8091/status -o /dev/null
+          curl --retry 40 --retry-delay 5 --retry-connrefused -fsS http://localhost:4200 -o /dev/null
 
       - name: Run Toolshop UI tests
         run: npx playwright test --project=ts-ui --workers=1
+
+      - name: Toolshop logs (khi lỗi)
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP/toolshop-app"
+          docker compose ps
+          docker compose logs --tail=100
 
       - name: Upload HTML Report
         if: always()

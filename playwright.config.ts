@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const SAUCEDEMO = 'https://www.saucedemo.com';
-const TOOLSHOP_UI = 'https://practicesoftwaretesting.com';
 const TOOLSHOP_API = 'https://api.practicesoftwaretesting.com';
+const TOOLSHOP_UI = process.env.TOOLSHOP_UI_URL ?? 'https://practicesoftwaretesting.com';
 
 export default defineConfig({
   testDir: './',
